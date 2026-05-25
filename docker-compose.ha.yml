@@ -1,0 +1,16 @@
+services:
+  api:
+    build:
+      args:
+        NODE_IMAGE: ${NODE_IMAGE:-node:22-alpine}
+    deploy:
+      replicas: 2
+    ports: []
+
+  nginx:
+    ports:
+      - '8080:80'
+
+# 本机 HA 演示：
+#   docker compose -f docker-compose.yml -f docker-compose.ha.yml up -d --scale api=2
+# Nginx upstream 使用 Docker DNS 解析 api 服务，多副本由 Compose 网络轮询。

@@ -1,0 +1,15 @@
+node_modules
+.turbo
+.next
+dist
+coverage
+.env
+.env.local
+.DS_Store
+*.log
+*.tsbuildinfo
+playwright-report
+test-results
+apps/api/prisma/migrations/dev.db
+infra/backups
+infra/minio-data

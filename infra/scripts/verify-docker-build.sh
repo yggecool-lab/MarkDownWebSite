@@ -26,13 +26,13 @@ require_docker() {
 explain_registry_failure() {
   cat >&2 <<'EOF'
 
-Docker image build failed while pulling or resolving images.
+Docker build failed while pulling images or downloading build dependencies.
 
-If the failure mentions node:22-alpine, EOF, timeout, TLS, registry, or failed to resolve:
+If the failure mentions node:22-alpine, EOF, timeout, TLS, registry, failed to resolve, ECONNRESET, or ERR_SOCKET_TIMEOUT:
 1. Test the default image directly:
    docker pull node:22-alpine
-2. Configure a Docker Desktop registry mirror that is appropriate for your network.
-3. Use NODE_IMAGE to point at an equivalent public or internal mirror:
+2. Configure Docker Desktop registry mirrors and, if needed, npm registry settings appropriate for your network.
+3. Use NODE_IMAGE to point at an equivalent public or internal base image:
    NODE_IMAGE=<reachable-node-22-alpine-image> docker compose build
 
 Do not commit private registry URLs to the repository. Keep overrides in your local .env or shell environment.
@@ -63,6 +63,14 @@ check_url() {
   done
 }
 
+compose() {
+  if ((${#COMPOSE_ENV_ARGS[@]})); then
+    docker compose "${COMPOSE_ENV_ARGS[@]}" "$@"
+  else
+    docker compose "$@"
+  fi
+}
+
 require_docker
 
 if [[ -f .env.docker ]]; then
@@ -74,23 +82,23 @@ elif [[ ! -f .env ]]; then
 fi
 
 log "Validating Docker Compose config"
-docker compose "${COMPOSE_ENV_ARGS[@]}" config --quiet
+compose config --quiet
 
 log "Building Docker images"
 set +e
-docker compose "${COMPOSE_ENV_ARGS[@]}" build 2>&1 | tee "$BUILD_LOG"
+compose build 2>&1 | tee "$BUILD_LOG"
 build_status="${PIPESTATUS[0]}"
 set -e
 
 if [[ "$build_status" -ne 0 ]]; then
-  if grep -Eqi 'node:22-alpine|failed to resolve|failed to copy|pull|registry|EOF|timeout|TLS|i/o timeout|network' "$BUILD_LOG"; then
+  if grep -Eqi 'failed to resolve|failed to copy|registry|EOF|timeout|TLS|i/o timeout|network|ECONNRESET|ERR_SOCKET_TIMEOUT' "$BUILD_LOG"; then
     explain_registry_failure
   fi
   exit "$build_status"
 fi
 
 log "Starting full Docker Compose stack"
-docker compose "${COMPOSE_ENV_ARGS[@]}" up -d
+compose up -d
 
 log "Checking routed endpoints"
 check_url "Nginx user route" "http://localhost:8080/"

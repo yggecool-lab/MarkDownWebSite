@@ -78,6 +78,7 @@ services:
         APP_NAME: web
         NODE_IMAGE: ${NODE_IMAGE:-node:22-alpine}
     environment:
+      APP_PORT: 3000
       NEXT_PUBLIC_API_URL: http://localhost:8080/api
     depends_on:
       api:
@@ -93,6 +94,7 @@ services:
         APP_NAME: admin
         NODE_IMAGE: ${NODE_IMAGE:-node:22-alpine}
     environment:
+      APP_PORT: 3001
       NEXT_PUBLIC_API_URL: http://localhost:8080/api
     depends_on:
       api:
